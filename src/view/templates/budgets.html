@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-0">Monthly Budgets</h3>
+        <small class="text-muted">Monitor category spending and manage your monthly limits.</small>
+    </div>
+    <form method="GET" action="{{ url_for('budgets.list_budgets') }}" class="d-flex gap-2">
+        <select name="month" class="form-select" onchange="this.form.submit()">
+            {% for m in months %}
+            <option value="{{ m.strftime('%Y-%m') }}" {% if m==month %}selected{% endif %}>
+                {{ m.strftime('%B %Y') }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Summary cards (Wireframe 5) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card text-bg-primary shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase small opacity-75">Total budget</div>
+                <div class="fs-4 fw-bold">EGP {{ "%.2f"|format(total_limit) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-warning shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase small opacity-75">Spent so far</div>
+                <div class="fs-4 fw-bold">EGP {{ "%.2f"|format(total_spent) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-bg-success shadow-sm">
+            <div class="card-body">
+                <div class="text-uppercase small opacity-75">Remaining</div>
+                <div class="fs-4 fw-bold">EGP {{ "%.2f"|format(remaining) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget alerts (FR 13 / FR 16) -->
+{% if alerts %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-danger text-white fw-bold">Budget alerts</div>
+            <ul class="list-group list-group-flush">
+                {% for a in alerts %}
+                <li class="list-group-item text-danger">{{ a }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- Create budget form -->
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white fw-bold">Create / update budget</div>
+            <div class="card-body">
+                <form action="{{ url_for('budgets.save_budget') }}" method="POST">
+                    <div class="mb-2">
+                        <label class="form-label">Category</label>
+                        <select name="category" class="form-select" required>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Month</label>
+                        <input type="month" name="month" class="form-control"
+                            value="{{ month.strftime('%Y-%m') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Monthly limit (EGP)</label>
+                        <input type="number" step="0.01" min="0.01" name="monthly_limit"
+                            class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Save budget</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category budget rows with progress bars -->
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Category budgets</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th>Spent / Limit</th>
+                            <th style="min-width:160px">Progress</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rows %}
+                        <tr>
+                            <td class="fw-bold">{{ r.budget.category }}</td>
+                            <td>EGP {{ "%.2f"|format(r.spent) }} /
+                                {{ "%.2f"|format(r.limit) }}</td>
+                            <td>
+                                <div class="progress" style="height: 22px;">
+                                    <div class="progress-bar
+                                        {% if r.state=='exceeded' %}bg-danger
+                                        {% elif r.state=='warning' %}bg-warning
+                                        {% else %}bg-success{% endif %}"
+                                        role="progressbar"
+                                        style="width: {{ [r.percent, 100]|min }}%;">
+                                        {{ r.percent }}% used
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if r.state=='exceeded' %}
+                                <span class="badge bg-danger">Exceeded</span>
+                                {% elif r.state=='warning' %}
+                                <span class="badge bg-warning text-dark">Approaching limit</span>
+                                {% else %}
+                                <span class="badge bg-success">OK</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="{{ url_for('budgets.delete_budget', budget_id=r.budget.id) }}"
+                                    method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Delete this budget?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                No budgets set for this month yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <small class="text-muted">Alerts are shown once when a threshold (80% / 100%) is crossed.</small>
+    </div>
+</div>
+{% endblock %}
