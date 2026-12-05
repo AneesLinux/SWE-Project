@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white fw-bold">
+                Budget limit warning (FR 17)
+            </div>
+            <div class="card-body">
+                <p class="mb-1">This expense would push your
+                    <strong>{{ category }}</strong> budget for
+                    <strong>{{ month.strftime('%B %Y') }}</strong> over its limit:</p>
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Current spent</span><strong>EGP {{ "%.2f"|format(spent) }}</strong></li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>This expense</span><strong>EGP {{ "%.2f"|format(amount) }}</strong></li>
+                    <li class="list-group-item d-flex justify-content-between text-danger">
+                        <span>New total (budget: EGP {{ "%.2f"|format(limit) }})</span>
+                        <strong>EGP {{ "%.2f"|format(spent + amount) }}</strong></li>
+                </ul>
+                <p class="text-muted small">Do you still want to record this expense?</p>
+                <form action="{{ url_for('expenses.add_expense') }}" method="POST">
+                    <input type="hidden" name="title" value="{{ title }}">
+                    <input type="hidden" name="amount" value="{{ amount }}">
+                    <input type="hidden" name="category" value="{{ category }}">
+                    <input type="hidden" name="date" value="{{ date_raw }}">
+                    <input type="hidden" name="notes" value="{{ notes }}">
+                    <input type="hidden" name="confirm_over" value="1">
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('expenses.list_expenses') }}"
+                            class="btn btn-secondary w-50">Cancel</a>
+                        <button type="submit" class="btn btn-danger w-50">Save anyway</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
