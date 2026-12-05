@@ -42,11 +42,22 @@ def list_expenses():
     ).order_by(Expense.date.desc()).all()
 
     total_spent = sum(exp.amount for exp in personal_expenses)
+
+    # FR 13: surface near-limit categories while the user adds expenses
+    month = datetime.utcnow().date().replace(day=1)
+    near_limit = []
+    for b in Budget.query.filter_by(
+            user_id=current_user.id, month_start=month).all():
+        state = alert_service.evaluate_budget(b)
+        if state['state'] in ('warning', 'exceeded'):
+            near_limit.append(state)
+
     return render_template(
         'expenses.html',
         expenses=personal_expenses,
         categories=CATEGORIES,
-        total_spent=total_spent
+        total_spent=total_spent,
+        near_limit=near_limit
     )
 
 @expense_bp.route('/expenses/add', methods=['POST'])

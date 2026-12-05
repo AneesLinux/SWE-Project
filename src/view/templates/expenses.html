@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
+{% if near_limit %}
+<div class="alert alert-warning d-flex flex-wrap gap-3 align-items-center">
+    <strong>Budget watch:</strong>
+    {% for n in near_limit %}
+    <span class="badge {% if n.state=='exceeded' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+        {{ n.budget.category }}: {{ n.percent }}% of {{ "%.2f"|format(n.limit) }} EGP used
+    </span>
+    {% endfor %}
+    <a href="{{ url_for('budgets.list_budgets') }}" class="small">View budgets</a>
+</div>
+{% endif %}
 <div class="row g-4">
     <div class="col-md-4">
         <div class="card shadow-sm">
