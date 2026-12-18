@@ -79,7 +79,7 @@ def save_budget():
     state = alert_service.evaluate_budget(budget)['state']
     alert_service.record_threshold_crossing(budget, state)
     flash(f'Budget for {category} ({month.strftime("%b %Y")}) {action} '
-          f'with limit {limit:.2f} EGP.', 'success')
+          f'with limit {limit:.2f} {current_user.currency}.', 'success')
     return redirect(url_for('budgets.list_budgets', month=month.strftime('%Y-%m')))
 
 
