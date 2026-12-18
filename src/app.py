@@ -5,6 +5,7 @@ from controllers.auth_controller import auth_bp
 from controllers.expense_controller import expense_bp
 from controllers.budget_controller import budget_bp
 from controllers.report_controller import report_bp
+from controllers.evolution_controller import evolution_bp
 
 def create_app():
     app = Flask(
@@ -22,6 +23,7 @@ def create_app():
     app.register_blueprint(expense_bp)
     app.register_blueprint(budget_bp)
     app.register_blueprint(report_bp)
+    app.register_blueprint(evolution_bp)
 
     with app.app_context():
         db.create_all()
