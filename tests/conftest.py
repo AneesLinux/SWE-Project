@@ -7,16 +7,17 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 
 @pytest.fixture()
-def app(tmp_path, monkeypatch):
-    """App factory with an isolated per-test SQLite database."""
-    from config import Config
-    monkeypatch.setattr(
-        Config, 'SQLALCHEMY_DATABASE_URI',
-        'sqlite:///' + str(tmp_path / 'test.db'))
+def app():
+    """App factory configured in testing mode (isolated in-memory SQLite)."""
     from app import create_app
-    app = create_app()
-    app.config['TESTING'] = True
-    return app
+    from models import db
+
+    app = create_app('testing')
+    yield app
+
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
 
 
 @pytest.fixture()
