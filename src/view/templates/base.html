@@ -13,8 +13,7 @@
         <div class="container">
             <a class="navbar-brand fw-bold" href="/">ExpenseTracker</a>
             {% if current_user.is_authenticated %}
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#mainNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
@@ -28,12 +27,15 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('reports.view_reports') }}">Reports</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.profile') }}">Profile</a>
+                    </li>
                 </ul>
             </div>
             {% endif %}
-            <div class="ms-auto">
+            <div class="ms-auto d-flex align-items-center">
                 {% if current_user.is_authenticated %}
-                <span class="text-light me-3">Hi, {{ current_user.username }}</span>
+                <span class="text-light me-3">Hi, {{ current_user.username }} ({{ current_user.currency }})</span>
                 <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-sm">Logout</a>
                 {% else %}
                 <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-sm me-2">Login</a>
