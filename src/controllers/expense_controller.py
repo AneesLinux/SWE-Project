@@ -36,11 +36,54 @@ def _over_limit_view(user, category, amount, form):
 @expense_bp.route('/expenses')
 @login_required
 def list_expenses():
-    personal_expenses = Expense.query.filter_by(
+    # FR 15: search & filter parameters
+    search_query = request.args.get('q', '').strip()
+    selected_category = request.args.get('category', '').strip()
+    start_date_raw = request.args.get('start_date', '').strip()
+    end_date_raw = request.args.get('end_date', '').strip()
+
+    query = Expense.query.filter_by(
         user_id=current_user.id,
         group_id=None
-    ).order_by(Expense.date.desc()).all()
+    )
 
+    if search_query:
+        pattern = f'%{search_query}%'
+        query = query.filter(
+            Expense.title.ilike(pattern) | Expense.notes.ilike(pattern)
+        )
+
+    if selected_category and selected_category in CATEGORIES:
+        query = query.filter_by(category=selected_category)
+    else:
+        selected_category = ''
+
+    start_date = None
+    end_date = None
+
+    if start_date_raw:
+        try:
+            start_date = datetime.strptime(start_date_raw, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid start date format. Use YYYY-MM-DD.', 'warning')
+            start_date_raw = ''
+
+    if end_date_raw:
+        try:
+            end_date = datetime.strptime(end_date_raw, '%Y-%m-%d').date()
+        except ValueError:
+            flash('Invalid end date format. Use YYYY-MM-DD.', 'warning')
+            end_date_raw = ''
+
+    if start_date and end_date and start_date > end_date:
+        flash('Start date cannot be after end date.', 'warning')
+    else:
+        if start_date:
+            query = query.filter(Expense.date >= start_date)
+        if end_date:
+            query = query.filter(Expense.date <= end_date)
+
+    personal_expenses = query.order_by(Expense.date.desc()).all()
     total_spent = sum(exp.amount for exp in personal_expenses)
 
     # FR 13: surface near-limit categories while the user adds expenses
@@ -57,7 +100,14 @@ def list_expenses():
         expenses=personal_expenses,
         categories=CATEGORIES,
         total_spent=total_spent,
-        near_limit=near_limit
+        near_limit=near_limit,
+        currency=current_user.currency,
+        filters={
+            'q': search_query,
+            'category': selected_category,
+            'start_date': start_date_raw,
+            'end_date': end_date_raw,
+        }
     )
 
 @expense_bp.route('/expenses/add', methods=['POST'])
