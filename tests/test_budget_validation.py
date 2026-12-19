@@ -48,7 +48,7 @@ def test_edit_expense_rejects_invalid_input(app, client, user):
     assert b'Invalid input values for update.' in res.data
 
     with app.app_context():
-        updated = Expense.query.get(exp_id)
+        updated = db.session.get(Expense, exp_id)
         assert updated.amount == 25.0
 
 

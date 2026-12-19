@@ -1,12 +1,16 @@
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from models import db
 from models.expense import Expense
 from models.budget import Budget
 
 
+def _today():
+    return datetime.now(timezone.utc).date()
+
+
 def parse_range(from_raw, to_raw):
     """Validate the report date range (NFR 4). Defaults to current month."""
-    default_from = date.today().replace(day=1)
+    default_from = _today().replace(day=1)
     try:
         if from_raw:
             d_from = datetime.strptime(from_raw, '%Y-%m-%d').date()
@@ -15,7 +19,7 @@ def parse_range(from_raw, to_raw):
         if to_raw:
             d_to = datetime.strptime(to_raw, '%Y-%m-%d').date()
         else:
-            d_to = date.today()
+            d_to = _today()
         if d_from > d_to:
             raise ValueError
     except (ValueError, TypeError):

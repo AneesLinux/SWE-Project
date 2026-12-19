@@ -1,10 +1,16 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from flask_login import UserMixin
 from models import db, bcrypt, login_manager
 
+
+def _utcnow():
+    return datetime.now(timezone.utc)
+
+
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return db.session.get(User, int(user_id))
+
 
 class User(db.Model, UserMixin):
     __tablename__ = 'users'
@@ -14,7 +20,7 @@ class User(db.Model, UserMixin):
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     currency = db.Column(db.String(3), nullable=False, default='EGP', server_default='EGP')
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=_utcnow)
 
     expenses = db.relationship('Expense', backref='owner', lazy=True)
 
