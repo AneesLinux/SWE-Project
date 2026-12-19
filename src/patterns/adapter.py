@@ -1,77 +1,67 @@
-"""Adapter Pattern — ReportExportAdapter (bonus task 1D).
+"""Adapter Pattern - ReportExportAdapter (bonus task 1D)
 
-Problem
--------
-``export_service`` exposes two functions with different signatures:
-``export_csv(report, username)`` and ``export_pdf(report, username)``.
-The report controller must branch on a format string and call the right
-function manually, coupling it to the internal names of two separate
-callables.
+Problem:
+    export_service has two separate functions: export_csv() and export_pdf()
+    with different names. The report controller has to know about both and
+    branch manually with if/else. Adding a new format means editing the
+    controller.
 
-Solution
---------
-``ReportExportAdapter`` wraps both callables behind a single uniform
-``export(report, username)`` interface.  The controller picks the right
-adapter by format name; after that it calls the same method regardless of
-which format is active.  Adding a new format (e.g. XLSX) only requires a
-new adapter class — the controller does not change.
+Solution (Adapter):
+    Wrap each export function behind a common interface with one method: export().
+    The controller just picks the right adapter and calls .export() every time.
+    New formats = new adapter class, controller stays untouched.
 
-Usage (in report_controller.py)
---------------------------------
-    from patterns.adapter import CsvExportAdapter, PdfExportAdapter
+How to use:
+    from patterns.adapter import EXPORT_ADAPTERS
 
-    adapters = {'csv': CsvExportAdapter(), 'pdf': PdfExportAdapter()}
-    adapter  = adapters.get(fmt)
-    if adapter is None:
-        flash('Unsupported export format.')
-    else:
-        payload  = adapter.export(report, current_user.username)
+    adapter = EXPORT_ADAPTERS.get(fmt)  # fmt = 'csv' or 'pdf'
+    if adapter:
+        payload  = adapter.export(report, username)
         mimetype = adapter.mimetype
-        filename = adapter.filename(rng[0], rng[1])
+        filename = adapter.filename(date_from, date_to)
 """
 
-from __future__ import annotations
 from services import export_service
 
 
 class BaseExportAdapter:
-    """Abstract base — subclasses must implement ``export``."""
+    """Every export adapter must implement these."""
 
-    mimetype: str = ''
+    mimetype = ''
 
-    def export(self, report: dict, username: str) -> bytes:
+    def export(self, report, username):
         raise NotImplementedError
 
-    def filename(self, date_from, date_to) -> str:
+    def filename(self, date_from, date_to):
         raise NotImplementedError
 
 
 class CsvExportAdapter(BaseExportAdapter):
-    """Adapts ``export_service.export_csv`` to the uniform interface."""
+    """Wraps export_service.export_csv with the common interface."""
 
     mimetype = 'text/csv'
 
-    def export(self, report: dict, username: str) -> bytes:
+    def export(self, report, username):
         return export_service.export_csv(report, username)
 
-    def filename(self, date_from, date_to) -> str:
+    def filename(self, date_from, date_to):
         return f"report_{date_from}_{date_to}.csv"
 
 
 class PdfExportAdapter(BaseExportAdapter):
-    """Adapts ``export_service.export_pdf`` to the uniform interface."""
+    """Wraps export_service.export_pdf with the common interface."""
 
     mimetype = 'application/pdf'
 
-    def export(self, report: dict, username: str) -> bytes:
+    def export(self, report, username):
         return export_service.export_pdf(report, username)
 
-    def filename(self, date_from, date_to) -> str:
+    def filename(self, date_from, date_to):
         return f"report_{date_from}_{date_to}.pdf"
 
 
-# Registry — extend here when new formats are added
-EXPORT_ADAPTERS: dict[str, BaseExportAdapter] = {
+# add new formats here without touching the controller
+EXPORT_ADAPTERS = {
     'csv': CsvExportAdapter(),
     'pdf': PdfExportAdapter(),
 }

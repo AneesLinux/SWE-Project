@@ -1,99 +1,77 @@
-"""Strategy Pattern — BudgetAlertStrategy (bonus task 1D).
+"""Strategy Pattern - AlertStrategy (bonus task 1D)
 
-Problem
--------
-Budget alerting currently uses a fixed two-level rule (80 % warning,
-100 % exceeded) hard-coded inside ``alert_service.evaluate_budget``.
-If requirements change — e.g. a "strict" mode that warns at 60 % — the
-service function itself must be modified, violating the Open/Closed
-Principle.
+Problem:
+    Budget alert evaluation (warn at 80%, exceeded at 100%) is hardcoded
+    inside alert_service. If we want a different set of thresholds for
+    different users or modes, we have to edit the service directly.
 
-Solution
---------
-Extract the threshold-evaluation logic into interchangeable Strategy
-objects.  Each strategy implements ``evaluate(ratio) -> str``, returning
-one of ``'ok'``, ``'warning'``, or ``'exceeded'``.  The caller picks the
-strategy at runtime; swapping from ``StandardAlertStrategy`` to
-``StrictAlertStrategy`` changes behaviour without touching the service.
+Solution (Strategy):
+    Pull the threshold logic into swappable strategy classes. Each one
+    implements evaluate(ratio) -> str and returns 'ok', 'warning', or
+    'exceeded'. You pick the strategy you want at runtime.
 
-Usage
------
-    from patterns.strategy import StandardAlertStrategy, StrictAlertStrategy
+Strategies included:
+    - StandardAlertStrategy : warn 80%, exceeded 100%  (default, matches SRS)
+    - StrictAlertStrategy   : warn 60%, exceeded 90%   (early warning mode)
+    - LenientAlertStrategy  : warn 90%, exceeded 110%  (relaxed mode)
 
-    strategy = StandardAlertStrategy()   # or StrictAlertStrategy()
-    state = strategy.evaluate(ratio)     # 'ok' | 'warning' | 'exceeded'
+How to use:
+    from patterns.strategy import StandardAlertStrategy
+
+    strategy = StandardAlertStrategy()
+    state = strategy.evaluate(0.85)  # returns 'warning'
 """
 
-from __future__ import annotations
-from abc import ABC, abstractmethod
 
+class AlertStrategy:
+    """Base class - subclasses override evaluate()."""
 
-class AlertStrategy(ABC):
-    """Abstract base for all budget-alert strategies."""
-
-    @abstractmethod
-    def evaluate(self, ratio: float) -> str:
-        """Return the alert state for the given spending ratio.
-
-        Parameters
-        ----------
-        ratio:
-            spent / monthly_limit  (0.0 → 1.0+)
-
-        Returns
-        -------
-        str
-            ``'ok'``, ``'warning'``, or ``'exceeded'``
+    def evaluate(self, ratio):
         """
+        ratio = spent / monthly_limit
+
+        Returns 'ok', 'warning', or 'exceeded'
+        """
+        raise NotImplementedError
 
 
 class StandardAlertStrategy(AlertStrategy):
-    """Default two-threshold strategy: warn at 80 %, exceeded at 100 %.
+    """Default - matches the SRS requirements exactly.
 
-    Mirrors the existing hard-coded logic in alert_service so the rest
-    of the codebase is unaffected.
+    warn at 80%, exceeded at 100%
     """
 
-    WARNING_RATIO = 0.80
-    EXCEEDED_RATIO = 1.00
-
-    def evaluate(self, ratio: float) -> str:
-        if ratio >= self.EXCEEDED_RATIO:
+    def evaluate(self, ratio):
+        if ratio >= 1.0:
             return 'exceeded'
-        if ratio >= self.WARNING_RATIO:
+        if ratio >= 0.80:
             return 'warning'
         return 'ok'
 
 
 class StrictAlertStrategy(AlertStrategy):
-    """Strict strategy: warn at 60 %, exceeded at 90 %.
+    """Strict mode - warns the user earlier.
 
-    Useful for users who want an early heads-up before hitting their limit.
+    warn at 60%, exceeded at 90%
     """
 
-    WARNING_RATIO = 0.60
-    EXCEEDED_RATIO = 0.90
-
-    def evaluate(self, ratio: float) -> str:
-        if ratio >= self.EXCEEDED_RATIO:
+    def evaluate(self, ratio):
+        if ratio >= 0.90:
             return 'exceeded'
-        if ratio >= self.WARNING_RATIO:
+        if ratio >= 0.60:
             return 'warning'
         return 'ok'
 
 
 class LenientAlertStrategy(AlertStrategy):
-    """Lenient strategy: warn at 90 %, exceeded at 110 % (overspend tolerance).
+    """Relaxed mode - gives more room before alerting.
 
-    Useful for categories where slight over-budget is acceptable.
+    warn at 90%, exceeded at 110%
     """
 
-    WARNING_RATIO = 0.90
-    EXCEEDED_RATIO = 1.10
-
-    def evaluate(self, ratio: float) -> str:
-        if ratio >= self.EXCEEDED_RATIO:
+    def evaluate(self, ratio):
+        if ratio >= 1.10:
             return 'exceeded'
-        if ratio >= self.WARNING_RATIO:
+        if ratio >= 0.90:
             return 'warning'
         return 'ok'

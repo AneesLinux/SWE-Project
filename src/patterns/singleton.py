@@ -1,52 +1,39 @@
-"""Singleton Pattern — BudgetAlertConfig (bonus task 1D).
+"""Singleton Pattern - BudgetAlertConfig (bonus task 1D)
 
-Problem
--------
-The alert thresholds (80 % warning, 100 % exceeded) are read repeatedly
-across every request that evaluates a budget.  Creating a fresh config
-object on every call wastes memory and risks inconsistency if the
-thresholds were ever changed at runtime.
+Problem:
+    The alert thresholds (80% warning, 100% exceeded) need to be accessed
+    from multiple places. We dont want to hardcode them everywhere or create
+    a new config object every single time.
 
-Solution
---------
-``BudgetAlertConfig`` is a Singleton: the class keeps exactly one instance
-in ``_instance`` and returns it on every subsequent call to ``get_instance()``.
-All callers share the same threshold values without passing a config object
-around explicitly.
+Solution (Singleton):
+    BudgetAlertConfig keeps one single instance. Every caller gets the same
+    object back from get_instance(). Change the thresholds once and it
+    reflects everywhere.
 
-Usage
------
+How to use:
     cfg = BudgetAlertConfig.get_instance()
-    if ratio >= cfg.exceeded_threshold / 100:
-        ...
+    print(cfg.warning_threshold)   # 80
+    print(cfg.exceeded_threshold)  # 100
 """
 
 
 class BudgetAlertConfig:
-    """Singleton configuration store for budget-alert thresholds.
+    """Single shared config object for budget alert thresholds."""
 
-    Attributes
-    ----------
-    warning_threshold : int
-        Percentage at which a "approaching limit" warning is raised (default 80).
-    exceeded_threshold : int
-        Percentage at which a "budget exceeded" alert is raised (default 100).
-    """
-
-    _instance = None  # the single shared instance
+    _instance = None  # holds the one and only instance
 
     def __init__(self):
-        self.warning_threshold: int = 80
-        self.exceeded_threshold: int = 100
+        self.warning_threshold = 80    # warn user at 80% spending
+        self.exceeded_threshold = 100  # exceeded at 100% spending
 
     @classmethod
-    def get_instance(cls) -> "BudgetAlertConfig":
-        """Return the shared instance, creating it on the first call."""
+    def get_instance(cls):
+        """Return the shared instance, create it if first time."""
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance
 
     @classmethod
     def _reset(cls):
-        """Reset the singleton — only for use in unit tests."""
+        """Reset singleton - only used in tests."""
         cls._instance = None
