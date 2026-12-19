@@ -1,4 +1,4 @@
-from datetime import date
+﻿from datetime import date
 
 from models import db
 from models.budget import Budget
@@ -48,7 +48,7 @@ def test_edit_expense_rejects_invalid_input(app, client, user):
     assert b'Invalid input values for update.' in res.data
 
     with app.app_context():
-        updated = db.session.get(Expense, exp_id)
+        updated = Expense.query.get(exp_id)
         assert updated.amount == 25.0
 
 

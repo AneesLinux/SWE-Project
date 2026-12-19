@@ -1,9 +1,5 @@
-from datetime import datetime, timezone
+﻿from datetime import datetime
 from models import db
-
-
-def _utcnow():
-    return datetime.now(timezone.utc)
 
 
 class Budget(db.Model):
@@ -22,7 +18,7 @@ class Budget(db.Model):
     category = db.Column(db.String(80), nullable=False)
     month_start = db.Column(db.Date, nullable=False)  # first day of budget month
     monthly_limit = db.Column(db.Float, nullable=False)  # positive max spending
-    created_at = db.Column(db.DateTime, default=_utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     owner = db.relationship('User', backref='budgets', lazy=True)
 
@@ -63,7 +59,7 @@ class BudgetAlertEvent(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     budget_id = db.Column(db.Integer, db.ForeignKey('budgets.id'), nullable=False)
     threshold_percent = db.Column(db.Integer, nullable=False)  # 80 or 100
-    triggered_at = db.Column(db.DateTime, default=_utcnow)
+    triggered_at = db.Column(db.DateTime, default=datetime.utcnow)
     acknowledged_at = db.Column(db.DateTime, nullable=True)
 
     budget = db.relationship('Budget', backref='alert_events', lazy=True)

@@ -1,13 +1,9 @@
-from datetime import datetime, timezone
+﻿from datetime import datetime
 from models import db
 from models.budget import Budget, BudgetAlertEvent
 
 WARNING_THRESHOLD = 80   # "approaching limit" (FR 13)
 EXCEEDED_THRESHOLD = 100  # "budget exceeded" (FR 16)
-
-
-def _utcnow():
-    return datetime.now(timezone.utc)
 
 
 def evaluate_budget(budget, extra_amount=0.0):
@@ -56,7 +52,7 @@ def record_threshold_crossing(budget, state):
             event = BudgetAlertEvent(
                 budget_id=budget.id,
                 threshold_percent=pct,
-                triggered_at=_utcnow(),
+                triggered_at=datetime.utcnow(),
             )
             db.session.add(event)
             events.append(event)

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+﻿from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 from models import db
@@ -11,15 +11,11 @@ expense_bp = Blueprint('expenses', __name__)
 CATEGORIES = ['Food', 'Transport', 'Bills', 'Shopping', 'Entertainment', 'Other']
 
 
-def _utcnow_date():
-    return datetime.now(timezone.utc).date()
-
-
 def _over_limit_view(user, category, amount, form):
     """FR 17: render the confirmation page when the expense would exceed
     the active category budget and the user has not confirmed yet."""
     month = (datetime.strptime(form.get('date', ''), '%Y-%m-%d').date()
-             if form.get('date') else _utcnow_date()).replace(day=1)
+             if form.get('date') else datetime.utcnow().date()).replace(day=1)
     budget = Budget.query.filter_by(
         user_id=user.id, category=category, month_start=month).first()
     if budget is None:
@@ -91,7 +87,7 @@ def list_expenses():
     total_spent = sum(exp.amount for exp in personal_expenses)
 
     # FR 13: surface near-limit categories while the user adds expenses
-    month = _utcnow_date().replace(day=1)
+    month = datetime.utcnow().date().replace(day=1)
     near_limit = []
     for b in Budget.query.filter_by(
             user_id=current_user.id, month_start=month).all():
@@ -127,7 +123,7 @@ def add_expense():
         amount = float(amount_raw)
         if amount <= 0 or not title:
             raise ValueError
-        expense_date = datetime.strptime(date_raw, '%Y-%m-%d').date() if date_raw else _utcnow_date()
+        expense_date = datetime.strptime(date_raw, '%Y-%m-%d').date() if date_raw else datetime.utcnow().date()
     except ValueError:
         flash('Please enter a valid title and positive amount.', 'danger')
         return redirect(url_for('expenses.list_expenses'))
